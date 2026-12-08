@@ -5,46 +5,25 @@ Angular frontend application for project PFMG.
 ## Prerequisites
 
 - Node.js 18+ and npm
-- Angular CLI 17+
 
 ## Getting Started
 
-1. Install dependencies:
 ```bash
 npm install
-```
-
-2. Start the development server:
-```bash
 npm start
 ```
 
-The application will be available at `http://localhost:4200`
+The application will be available at `http://localhost:2105`. All data is stored in the browser's `localStorage`; use Settings > Backup to export it.
 
 ## Available Scripts
 
-- `npm start` - Start development server
+- `npm start` - Start development server (port 2105)
 - `npm run build` - Build for production
-- `npm test` - Run tests
-- `npm run lint` - Lint the code
+- `npm test` - Run Karma/Jasmine tests (`ng test --watch=false --browsers=ChromeHeadlessCI` for CI)
 
-## Project Structure
+## Documentation
 
-```
-src/
-├── app/
-│   ├── app.component.ts
-│   ├── app.component.html
-│   └── app.component.scss
-├── assets/
-├── index.html
-├── main.ts
-└── styles.scss
-```
-
-## Configuration
-
-The application connects to the backend API. Update the API URL in your environment files.
+See [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) and [docs/plans/](docs/plans/).
 
 ## Project ID
 

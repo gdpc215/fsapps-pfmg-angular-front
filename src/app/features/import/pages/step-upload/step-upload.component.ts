@@ -75,6 +75,23 @@ export class StepUploadComponent {
       return;
     }
     this.selectedFile = file;
+    this.autoDetectAccount(file.name);
+  }
+
+  /** Pre-selects the account whose name appears in the file name (e.g. "Sueldo BCP.xlsx"). */
+  private autoDetectAccount(fileName: string): void {
+    if (this.form.value.accountId) return;
+    const base = fileName.replace(/\.xlsx$/i, '').toLowerCase();
+    const candidates = [
+      ...this.creditCardService.getAll().map(c => ({ id: c.id, name: c.strName })),
+      ...this.debitAccountService.getAll().map(a => ({ id: a.id, name: a.strName })),
+    ];
+    const hit = candidates.find(c => c.name && base.includes(c.name.toLowerCase()));
+    if (hit) {
+      this.form.patchValue({ accountId: hit.id });
+      this.onAccountSelect(hit.id);
+      this.cdr.markForCheck();
+    }
   }
 
   async onNext(): Promise<void> {
@@ -118,6 +135,10 @@ export class StepUploadComponent {
         ...row,
         subcategoryId: row.subcategoryId ?? this.categoryMatchingService.match(row.raw.description, rules),
       }));
+
+      const gap = this.duplicationLogicService.coverageGap(
+        parseResult.rows, this.transactionService.getAll(), accountId);
+      if (gap) this.snackbar.info(gap);
 
       const dates = parseResult.rows.map(r => r.dateTransaction).sort();
       const earliest = dates[0];

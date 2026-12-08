@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { STORAGE_KEYS, SETTINGS_KEY } from './storage-keys';
+import { Utilities } from '../utils/utilities';
 
 export class StorageWriteError extends Error {
   constructor(public readonly key: string, cause: unknown) {
@@ -35,7 +37,7 @@ export class StorageService {
     let saved: T;
 
     if (!record.id) {
-      saved = { ...record, id: crypto.randomUUID(), dateCreation: now, dateModification: now };
+      saved = { ...record, id: Utilities.generateUUID(), dateCreation: now, dateModification: now };
       all.push(saved);
     } else {
       const idx = all.findIndex((item: any) => item.id === record.id);
@@ -68,6 +70,29 @@ export class StorageService {
 
   clear(key: string): void {
     localStorage.removeItem(key);
+    this.changes$.next();
+  }
+
+  /** Snapshot of every PFMG key, for backup. */
+  exportAll(): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const key of [...Object.values(STORAGE_KEYS), SETTINGS_KEY]) {
+      const raw = localStorage.getItem(key);
+      if (raw) out[key] = JSON.parse(raw);
+    }
+    return out;
+  }
+
+  /** Replaces every PFMG key with the content of a backup made by exportAll(). */
+  importAll(data: Record<string, unknown>): void {
+    const keys: string[] = [...Object.values(STORAGE_KEYS), SETTINGS_KEY];
+    if (!data || typeof data !== 'object' || !Object.keys(data).every(k => keys.includes(k))) {
+      throw new Error('Not a PFMG backup file.');
+    }
+    for (const key of keys) {
+      if (key in data) localStorage.setItem(key, JSON.stringify(data[key]));
+      else localStorage.removeItem(key);
+    }
     this.changes$.next();
   }
 

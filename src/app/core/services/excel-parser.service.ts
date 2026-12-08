@@ -2,12 +2,21 @@ import { Injectable } from '@angular/core';
 import * as XLSX from 'xlsx';
 import { RawImportRow, ParseFileResult } from '../models/import-batch.model';
 
-const COL_FECHA         = 'Fecha';
-const COL_DESCRIPCION   = 'Descripcion';
-const COL_MONEDA        = 'Moneda';
-const COL_MONTO         = 'Monto';
-const COL_OPERACION     = 'N° Operacion';
-const COL_OPERACION_ALT = 'Operacion';
+/** Normalized header names (see normalizeHeader) */
+const COL_FECHA       = 'fecha';
+const COL_DESCRIPCION = 'descripcion';
+const COL_MONEDA      = 'moneda';
+const COL_MONTO       = 'monto';
+const COLS_OPERACION  = ['numerodeoperacion', 'noperacion', 'numoperacion', 'nrooperacion', 'operacion'];
+
+/** Lowercase, strip accents, and drop everything but letters/digits ("N° Operación" -> "noperacion"). */
+export function normalizeHeader(header: string): string {
+  return header
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
 
 export class ParseValidationError extends Error {
   constructor(message: string) { super(message); }
@@ -31,7 +40,24 @@ export class ExcelParserService {
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
     const rawRows: any[] = XLSX.utils.sheet_to_json(sheet, { defval: null });
 
-    const rows: RawImportRow[] = rawRows
+    const rows = ExcelParserService.mapRows(rawRows, usdExchangeRate);
+
+    return {
+      rows,
+      hasMultipleSheets,
+      hasUsdRows: rows.some(r => r.currency === 'USD'),
+    };
+  }
+
+  /** Maps raw sheet rows (any supported header variant) to import rows. */
+  static mapRows(rawRows: Record<string, any>[], usdExchangeRate: number): RawImportRow[] {
+    const svc = new ExcelParserService();
+    return rawRows
+      .map(raw => {
+        const r: Record<string, any> = {};
+        for (const key of Object.keys(raw)) r[normalizeHeader(key)] = raw[key];
+        return r;
+      })
       .filter(r =>
         r[COL_FECHA]       != null &&
         r[COL_DESCRIPCION] != null &&
@@ -40,26 +66,17 @@ export class ExcelParserService {
       )
       .map(r => {
         const currency = String(r[COL_MONEDA]).trim() === '$' ? 'USD' : 'PEN';
-        const amount   = this.parseAmount(r[COL_MONTO]);
+        const amount   = svc.parseAmount(r[COL_MONTO]);
+        const opKey    = COLS_OPERACION.find(k => r[k] != null && String(r[k]).trim() !== '');
         return {
-          dateTransaction: this.parseDate(r[COL_FECHA]),
+          dateTransaction: svc.parseDate(r[COL_FECHA]),
           description:     String(r[COL_DESCRIPCION]).trim(),
           currency,
           amount,
           amountPen: currency === 'PEN' ? amount : amount * usdExchangeRate,
-          strOperationNumber: r[COL_OPERACION] != null
-            ? String(r[COL_OPERACION]).trim()
-            : r[COL_OPERACION_ALT] != null
-              ? String(r[COL_OPERACION_ALT]).trim()
-              : undefined,
+          strOperationNumber: opKey ? String(r[opKey]).trim() : undefined,
         } satisfies RawImportRow;
       });
-
-    return {
-      rows,
-      hasMultipleSheets,
-      hasUsdRows: rows.some(r => r.currency === 'USD'),
-    };
   }
 
   private parseDate(value: any): string {

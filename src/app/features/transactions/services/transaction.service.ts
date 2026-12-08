@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { Transaction } from '../../../core/models/transaction.model';
-import { StorageService } from '../../../core/services/storage.service';
 import { STORAGE_KEYS } from '../../../core/services/storage-keys';
+import { StorageService } from '../../../core/services/storage.service';
+import { Utilities } from '../../../core/utils/utilities';
 
 @Injectable({ providedIn: 'root' })
 export class TransactionService {
@@ -45,7 +46,7 @@ export class TransactionService {
     const saved: Transaction[] = transactions.map(t => ({
       strStatus: 'ACTIVE' as const,
       ...t,
-      id: crypto.randomUUID(),
+      id: Utilities.generateUUID(),
       dateCreation: now,
       dateModification: now,
     } as Transaction));

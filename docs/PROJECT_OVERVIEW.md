@@ -22,34 +22,23 @@ This is an **early, local-only alpha**: everything runs in the browser, data is 
 
 ---
 
-## 2. Current state of the code — essentially nothing built yet
+## 2. Current state of the code
 
-The design is complete and detailed; **implementation has not started.**
+**Updated 2026-10-21.** The app is implemented and runs locally (`npm start`, port 2105; data in `localStorage`, no backend).
 
-`src/app/` today contains only the stock FireSarge Angular template:
+| Area | Location | Status |
+|---|---|---|
+| Import wizard (upload, review, finalize) | `features/import/` | Done. Parser normalizes headers (`Numero de Operacion` and legacy `N° Operacion`), accepts DD/MM/YYYY and ISO dates, auto-selects the account from the file name. |
+| Dedupe rules (D1, A1, A2, P1-P3) | `core/services/duplication-logic.service.ts` | Done. Multiset matching, ACTIVE+PENDING compared, constant op numbers ignored, coverage-gap warning. |
+| Categories, rules, duplication collections | `features/categories/` | Done |
+| Cycle conciliation (credit cards) | `features/conciliation/` | Done |
+| Recurrent transactions + automatic matching | `features/recurrent-transactions/` | Done |
+| Dashboards (cycle, monthly), explorer | `features/dashboard/`, `features/explorer/` | Done (tables, no charts yet) |
+| Gmail sync | `features/gmail-sync/` | Done |
+| Backup / restore (JSON) | Settings page | Done |
+| Tests | `*.spec.ts` (`npm test`) | Parser and dedupe covered |
 
-| Present | What it is |
-|---|---|
-| `application/` | `app.module.ts`, `app.component.*`, `app.routes.module.ts`, `app.routes.catalog.ts` — routing shell. Catalog only knows `HOME`, `ABOUT`, `ERROR`. |
-| `features/app/home`, `features/app/about` | Placeholder pages ("Lorem ipsum…"). |
-| `features/error` | Generic error page. |
-| `features/transactions/movements`, `features/transactions/import-movements` | **Empty directories** — stubbed, no files. |
-| `logic/` | `BaseService` (HTTP + localStorage helpers), `test.service.ts`, `user.ts` type, `constants.ts`, `utilities.ts`, `animations.ts`. Template boilerplate, not finance code. |
-| `shared/_frame/` | `FrameComponent` — page chrome (title bar, footer "FireSarge Apps © 2024"). |
-
-None of the designed entities, services, feature modules, or screens exist. There is no `core/models/`, no `StorageService`, no `ExcelParserService`, no feature folders for credit-cards / import / conciliation / categories / recurrent-transactions / debit-accounts.
-
-**Dependency gap vs. the design's stated stack:**
-
-| Design says | Actually in `package.json` |
-|---|---|
-| Angular 19 + Angular Material 19 + CDK | ✅ present (`@angular/material` 19, `@angular/cdk` 19) |
-| Tailwind CSS 3 | ✅ present (devDependency) |
-| SheetJS (`xlsx`) for Excel parsing | ❌ **not installed** — Phase 1 step 1 is `npm install xlsx` |
-| RxJS `BehaviorSubject` (no NgRx) | ✅ RxJS present |
-| `crypto.randomUUID()` | browser-native |
-
-Also present but unused by the design: `date-fns`, `moment`, `@angular/material-moment-adapter`.
+Open items are tracked in `docs/plans/REVIEW_AND_ROADMAP_20261021.md` (pending-to-posted reconciliation, transfer linking, balance checkpoints, charts, recurrence suggestions, IndexedDB).
 
 ---
 

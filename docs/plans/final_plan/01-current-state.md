@@ -50,7 +50,7 @@ Source: the snapshot folders in OneDrive `Documents\Movimientos`. 28 dated folde
 |---|---|
 | Bank accounts use `DD/MM/YYYY` and have an operation number; the card uses ISO dates and has none | Already handled |
 | `20261123` VISA: some `Fecha` cells hold a bare number | Today they would be stored as dates. Fix the file. |
-| `20261123` Tarjeta Debito contains dates from 2025 | Looks like the wrong or an old file. Check it before backfilling. |
+| `20260526` Sueldo BCP, `20260831` and `20261123` Tarjeta Debito carry dates with the year one behind | The import detects this and offers to add one year to the file. |
 | Some Tarjeta Debito files mix text dates and Excel date cells | Handled by the parser; cover with a test |
 | `20260818` VISA has two sheets with different row counts | Only the first sheet is read. Confirm it is the right one. |
 | Files hold up to 34 rows (debit) and 111 (card) | Do not rely on fixed caps of 20 and 80 |

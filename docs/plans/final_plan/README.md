@@ -1,6 +1,6 @@
 # PFMG final plan: rebuild to MVP
 
-**Date:** 2026-12-08. This folder is the current plan. Where it disagrees with an older document, this folder wins.
+**Date:** 2026-12-08. **Status:** M0 to M7 are built on `feature/mvp-rebuild`; the hand checks in [05](05-backfill-and-acceptance.md) are still open. This folder is the current plan. Where it disagrees with an older document, this folder wins.
 
 **Approach:** rebuild the core. No backward compatibility with the current code, models or stored data. The history is reloaded from the bank files anyway.
 

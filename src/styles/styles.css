@@ -1,34 +1,60 @@
-/* Global Styles */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@tailwind variants;
 
-:root {
-  --global-font: "Roboto", serif;
-  /* --global-font: 'Open Sans', sans-serif; */
-  /* --global-font: "Montserrat", serif; */
-  --global-font-weight: 300;
-  /* 500 */
-}
-
-* {
-  font-family: var(--global-font);
-  font-optical-sizing: auto;
-  font-style: normal;
-  font-weight: var(--global-font-weight);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  box-sizing: border-box;
-}
-
+html,
 body {
-  color: rgb(0, 0, 0);
-  background-color: #fff;
-  height: 100svh !important;
+  height: 100%;
   margin: 0;
 }
 
-/* Snackbar theme overrides */
-.snack-success .mdc-snackbar__surface { background-color: #16a34a !important; }
-.snack-error   .mdc-snackbar__surface { background-color: #dc2626 !important; }
+body {
+  font-family: Roboto, system-ui, sans-serif;
+  color: #0f172a;
+  background: #fff;
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+@layer components {
+  .field {
+    @apply rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-blue-600 focus:outline-none;
+  }
+  .page-title {
+    @apply mb-4 text-2xl font-semibold;
+  }
+  .panel {
+    @apply mb-4 rounded-lg border border-slate-200 p-4;
+  }
+  .panel-title {
+    @apply mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500;
+  }
+  .grid-table {
+    @apply w-full text-sm;
+  }
+  .grid-table th {
+    @apply border-b border-slate-300 px-2 py-1 text-left font-medium text-slate-500;
+  }
+  .grid-table td {
+    @apply border-b border-slate-100 px-2 py-1 align-middle;
+  }
+  .grid-table .num {
+    @apply whitespace-nowrap text-right tabular-nums;
+  }
+  .grid-table.compact th,
+  .grid-table.compact td {
+    @apply py-0.5 text-xs;
+  }
+  .warning {
+    @apply mb-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900;
+  }
+  .tag {
+    @apply rounded bg-amber-100 px-1 text-xs text-amber-800;
+  }
+}
+
+.snack-success .mdc-snackbar__surface { background-color: #166534 !important; }
+.snack-error   .mdc-snackbar__surface { background-color: #b91c1c !important; }

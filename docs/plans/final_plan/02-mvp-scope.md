@@ -30,10 +30,11 @@ Pick the `Movimientos` folder.
 - Change category, note and status from the import review and the ledger.
 - Add a rule from an entry and apply it to all uncategorized ones.
 
-### J4. Follow and close a card cycle
-- At any time, see how far the entries are from the last entered balance.
-- Close the most recent finished cycle; the first close asks for the opening balance.
-- Redoing a close replaces it.
+### J4. Follow a card cycle and its interest
+- When importing a card file, see which cycle its date falls in and when it closes.
+- Declare the available line (the card has a credit line in Settings); the debt is the line minus it.
+- Cycles appear from the dates in the files; a file that runs past a closing day closes that cycle and leaves the next one open.
+- The Card cycle page estimates the interest of each closed cycle from the declared balances and the movements in the files. Nothing is typed or stored for it.
 
 ### J5. Check where things stand
 - Month totals leave out own transfers and card payments.

@@ -1,12 +1,14 @@
-// import { bootstrapApplication } from '@angular/platform-browser';
-// import { AppComponent } from './app/application/app.component';
+import { provideExperimentalZonelessChangeDetection } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { AppComponent } from './app/app.component';
+import { routes } from './app/app.routes';
 
-// bootstrapApplication(AppComponent)
-//   .catch((err) => console.error(err));
-
-import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
-import { AppModule } from './app/application/app.module';
-
-platformBrowserDynamic()
-  .bootstrapModule(AppModule)
-  .catch(err => console.error(err));
+bootstrapApplication(AppComponent, {
+  providers: [
+    provideExperimentalZonelessChangeDetection(),
+    provideAnimationsAsync(),
+    provideRouter(routes, withComponentInputBinding()),
+  ],
+}).catch(err => console.error(err));

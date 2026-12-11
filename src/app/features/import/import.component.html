@@ -1,0 +1,231 @@
+<h1 class="page-title">Import</h1>
+
+<div class="panel flex flex-wrap items-center gap-4">
+  <label class="text-sm">
+    <span class="mr-2 font-medium">Files</span>
+    <input type="file" accept=".xlsx" multiple (change)="pickFiles($event)" [disabled]="session.busy()">
+  </label>
+  <label class="text-sm">
+    <span class="mr-2 font-medium">Folder of snapshots</span>
+    <input type="file" webkitdirectory (change)="pickFiles($event)" [disabled]="session.busy()">
+  </label>
+  <label class="flex items-center gap-1 text-sm">
+    <input type="checkbox" [ngModel]="session.autoImport()" (ngModelChange)="session.autoImport.set($event)">
+    Import older files without asking when there is nothing to decide
+  </label>
+</div>
+
+@if (session.queue().length) {
+  <div class="mb-3 text-sm text-slate-600">
+    @if (session.finished()) {
+      <strong>Done.</strong>
+    } @else {
+      File {{ session.index() + 1 }} of {{ session.queue().length }}.
+    }
+    {{ counts()['imported'] ?? 0 }} imported, {{ counts()['already'] ?? 0 }} already there,
+    {{ (counts()['skipped'] ?? 0) + (counts()['refused'] ?? 0) }} not imported.
+    <button mat-button (click)="session.clear()" [disabled]="session.busy()">{{ session.finished() ? 'Close' : 'Stop' }}</button>
+  </div>
+}
+
+@if (session.current(); as item) {
+  <div class="panel">
+    <div class="mb-2 flex flex-wrap items-center gap-3">
+      <strong>{{ item.name }}</strong>
+      @if (account(); as acc) {
+        <span class="text-sm text-slate-600">{{ acc.name }}</span>
+      }
+    </div>
+
+    @if (session.stop() === 'account') {
+      <div class="warning">No account matches this file name. Choose one:</div>
+      <select class="field" aria-label="Account" (change)="session.setAccount($any($event.target).value)">
+        <option value="">Choose account…</option>
+        @for (acc of store.accounts(); track acc.id) {
+          <option [value]="acc.id">{{ acc.name }}</option>
+        }
+      </select>
+      <button mat-button (click)="session.skip()">Skip file</button>
+    }
+
+    @if (session.stop() === 'failed') {
+      <div class="warning">{{ item.message }}</div>
+      <p class="mb-2 text-sm">Nothing from this file was saved. Fix it and import again before loading newer files of
+        this account, or skip it.</p>
+      <button mat-stroked-button (click)="session.skip()">Skip file</button>
+    }
+
+    @if (session.stop() === 'review' && session.preview(); as preview) {
+      @for (warning of preview.warnings; track warning) {
+        <div class="warning">{{ warning }}</div>
+      }
+      @if (preview.yearBehind) {
+        <div class="mb-3">
+          <button mat-flat-button (click)="session.fixYear()">Add one year to every date in this file</button>
+        </div>
+      }
+
+      @if (crossing()) { <div class="mb-3 text-sm text-slate-700">{{ crossing() }}</div> }
+      <div class="mb-3 flex flex-wrap items-end gap-4 text-sm">
+        <label>Statement date<br>
+          <input type="date" class="field" [value]="item.statementDate"
+                 (keydown.enter)="session.setStatementDate($any($event.target).value)"
+                 (blur)="session.setStatementDate($any($event.target).value)">
+        </label>
+        <label>{{ balanceLabel() }}{{ account()?.kind === 'card' ? ' (required)' : ' (optional)' }}<br>
+          <input type="number" step="0.01" class="field w-36" [ngModel]="session.balance()"
+                 (ngModelChange)="session.balance.set($event)">
+        </label>
+        @if (cycleNote()) { <span class="text-slate-500">{{ cycleNote() }}</span> }
+        @if (owed() !== null) { <span>You owe <strong>{{ owed() | money: account()!.currency }}</strong></span> }
+        @if (session.needsRate()) {
+          <label>USD rate (required)<br>
+            <input type="number" step="0.001" min="0" class="field w-28" [ngModel]="session.rate() ?? null"
+                   (ngModelChange)="session.setRate($event)">
+          </label>
+        }
+        <span class="text-slate-500">
+          {{ groups().added.length }} new · {{ groups().decide.length }} to decide · {{ preview.vanished.length }} missing ·
+          {{ groups().same }} already known
+          @if (groups().skipped) { · {{ groups().skipped }} skipped before }
+        </span>
+      </div>
+
+      @if (groups().decide.length) {
+        <div class="mb-4">
+          <div class="flex items-center justify-between">
+            <h2 class="panel-title">To decide</h2>
+            <button mat-button (click)="session.acceptSuggestions()">Accept all "probably changed"</button>
+          </div>
+          <table class="grid-table">
+            <thead><tr><th>Stored</th><th>In this file</th><th>Decision</th></tr></thead>
+            <tbody>
+              @for (row of groups().decide; track row.result.line.row) {
+                @if (row.result.kind === 'changed' || row.result.kind === 'unsure') {
+                  <tr [class.bg-amber-50]="!row.action">
+                    <td>{{ row.result.entry.date }} · {{ row.result.entry.description }} ·
+                      {{ row.result.entry.amount | money: row.result.entry.currency }}</td>
+                    <td>{{ row.result.line.date }} · {{ row.result.line.description }} ·
+                      {{ row.result.line.amount | money: row.result.line.currency }}</td>
+                    <td>
+                      <span class="tag mr-1">{{ row.result.kind === 'changed' ? 'probably changed' : 'unsure' }}</span>
+                      <select class="field" aria-label="Decision" (change)="decide(row, $any($event.target).value)">
+                        <option value="" [selected]="!row.action">Choose…</option>
+                        <option value="update" [selected]="row.action === 'update'">Update the stored one</option>
+                        <option value="add" [selected]="row.action === 'add'">Add as a new one</option>
+                        @if (row.result.kind === 'unsure') {
+                          <option value="same" [selected]="row.action === 'same'">Same, change nothing</option>
+                        }
+                      </select>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (preview.vanished.length) {
+        <div class="mb-4">
+          <h2 class="panel-title">No longer in the bank's list</h2>
+          <table class="grid-table">
+            <tbody>
+              @for (gone of preview.vanished; track gone.entry.id; let i = $index) {
+                <tr [class.line-through]="gone.remove">
+                  <td>{{ gone.entry.date }}</td>
+                  <td>{{ gone.entry.description }}</td>
+                  <td class="num">{{ gone.entry.amount | money: gone.entry.currency }}</td>
+                  <td>
+                    <select class="field" aria-label="Missing movement" (change)="setRemove(i, $any($event.target).value === 'remove')">
+                      <option value="keep" [selected]="!gone.remove">Keep</option>
+                      <option value="remove" [selected]="gone.remove">Remove</option>
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (groups().added.length) {
+        <details class="mb-4" [open]="groups().added.length <= 40">
+          <summary class="panel-title cursor-pointer">New movements ({{ groups().added.length }})</summary>
+          <table class="grid-table">
+            <thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th><th>Category</th><th>Note</th><th>Action</th></tr></thead>
+            <tbody>
+              @for (row of groups().added; track row.result.line.row) {
+                <tr [class.opacity-50]="row.action === 'skip'">
+                  <td class="whitespace-nowrap">{{ row.result.line.date }}</td>
+                  <td>{{ row.result.line.description }}</td>
+                  <td class="num">{{ row.result.line.amount | money: row.result.line.currency }}</td>
+                  <td class="w-56">
+                    <app-category-select [value]="row.categoryId" (valueChange)="setCategory(row, $event)" />
+                  </td>
+                  <td><input class="field w-40" aria-label="Note" [(ngModel)]="row.note"></td>
+                  <td>
+                    <select class="field" aria-label="Action" (change)="decide(row, $any($event.target).value)">
+                      <option value="add" [selected]="row.action === 'add'">Add</option>
+                      <option value="pending" [selected]="row.action === 'pending'">Add as pending</option>
+                      <option value="skip" [selected]="row.action === 'skip'">Skip</option>
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      }
+
+      <div class="flex items-center gap-3">
+        <button mat-flat-button (click)="confirm()"
+                [disabled]="session.busy() || session.undecided() > 0 || session.needsBalance() || (session.needsRate() && !session.rate())">
+          Save this file
+        </button>
+        <button mat-button (click)="session.skip()" [disabled]="session.busy()">Skip file</button>
+        @if (session.needsBalance()) {
+          <span class="text-sm text-amber-800">Enter the {{ balanceLabel().toLowerCase() }} to save</span>
+        }
+        @if (session.undecided()) {
+          <span class="text-sm text-amber-800">{{ session.undecided() }} still to decide</span>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (problems().length) {
+  <div class="panel">
+    <h2 class="panel-title">Not imported in this run</h2>
+    <ul class="text-sm">
+      @for (item of problems(); track item.name) {
+        <li><strong>{{ item.name }}</strong>: {{ item.message }}</li>
+      }
+    </ul>
+  </div>
+}
+
+@if (recent().length) {
+  <div class="panel">
+    <h2 class="panel-title">Recent imports</h2>
+    <table class="grid-table">
+      <tbody>
+        @for (row of recent(); track row.statement.id) {
+          <tr>
+            <td>{{ row.statement.statementDate }}</td>
+            <td>{{ store.accountName(row.statement.accountId) }}</td>
+            <td>{{ row.statement.fileName }}</td>
+            <td class="num">{{ row.statement.undo.insertedEntryIds.length }} new</td>
+            <td class="text-sm text-slate-600">{{ row.note }}</td>
+            <td class="num">
+              @if (row.latest) {
+                <button mat-button (click)="undo(row.statement)" [disabled]="session.busy()">Undo</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -1,0 +1,174 @@
+<div class="flex items-center justify-between">
+  <h1 class="page-title">Ledger</h1>
+  <div class="flex items-center gap-4 text-sm">
+    <mat-slide-toggle [checked]="view().compact" (change)="setCompact($event.checked)">Compact, read only</mat-slide-toggle>
+    @if (!view().compact) {
+      <div class="flex gap-2">
+        <button mat-stroked-button (click)="applyRules()">Apply rules to uncategorized</button>
+        <button mat-flat-button (click)="startAdding()">Add entry</button>
+      </div>
+    }
+  </div>
+</div>
+
+@if (adding) {
+  <div class="panel flex flex-wrap items-end gap-3 text-sm">
+    <label>Account<br>
+      <select class="field" [(ngModel)]="adding.accountId">
+        @for (acc of store.accounts(); track acc.id) { <option [value]="acc.id">{{ acc.name }}</option> }
+      </select>
+    </label>
+    <label>Date<br><input type="date" class="field" [(ngModel)]="adding.date"></label>
+    <label>Description<br><input class="field w-64" [(ngModel)]="adding.description"></label>
+    <label>Amount (− is spending)<br><input type="number" step="0.01" class="field w-32" [(ngModel)]="adding.amount"></label>
+    <label>Currency<br>
+      <select class="field" [(ngModel)]="adding.currency"><option value="PEN">PEN</option><option value="USD">USD</option></select>
+    </label>
+    @if (adding.currency === 'USD') {
+      <label>USD rate<br><input type="number" step="0.001" class="field w-24" [(ngModel)]="adding.rate"></label>
+    }
+    <button mat-flat-button (click)="addEntry()">Save</button>
+    <button mat-button (click)="adding = null">Cancel</button>
+  </div>
+}
+
+<div class="panel flex flex-wrap items-end gap-3 text-sm">
+  <label>Search<br>
+    <input class="field w-56" [value]="filters().text" (input)="set('text', $any($event.target).value)">
+  </label>
+  <label>Account<br>
+    <select class="field" (change)="set('account', $any($event.target).value)">
+      <option value="" [selected]="!filters().account">All</option>
+      @for (acc of store.accounts(); track acc.id) {
+        <option [value]="acc.id" [selected]="filters().account === acc.id">{{ acc.name }}</option>
+      }
+    </select>
+  </label>
+  <label class="w-56">Category<br>
+    <app-category-select [value]="filters().category" emptyLabel="All" [extras]="uncategorizedOption"
+                         (valueChange)="set('category', $event)" />
+  </label>
+  <label>From<br><input type="date" class="field" [value]="filters().from" (change)="set('from', $any($event.target).value)"></label>
+  <label>To<br><input type="date" class="field" [value]="filters().to" (change)="set('to', $any($event.target).value)"></label>
+  <label>Min<br><input type="number" class="field w-24" [ngModel]="filters().min" (ngModelChange)="set('min', $event)"></label>
+  <label>Max<br><input type="number" class="field w-24" [ngModel]="filters().max" (ngModelChange)="set('max', $event)"></label>
+  <label>Status<br>
+    <select class="field" (change)="set('status', $any($event.target).value)">
+      <option value="" [selected]="!filters().status">All</option>
+      <option value="posted" [selected]="filters().status === 'posted'">Posted</option>
+      <option value="pending" [selected]="filters().status === 'pending'">Pending</option>
+      <option value="void" [selected]="filters().status === 'void'">Removed</option>
+    </select>
+  </label>
+  <button mat-button (click)="reset()">Clear</button>
+</div>
+
+<div class="mb-2 flex items-center justify-between text-sm text-slate-600">
+  <span>{{ filtered().length }} entries · total {{ total() | money }}</span>
+  <span class="flex items-center gap-1">
+    <label class="mr-3">Show
+      <select class="field mx-1" (change)="setPageSize(+$any($event.target).value)">
+        @for (size of pageSizes; track size) {
+          <option [value]="size" [selected]="view().pageSize === size">{{ size || 'All' }}</option>
+        }
+      </select>
+    </label>
+    <button mat-button (click)="page.set(page() - 1)" [disabled]="page() === 0">Previous</button>
+    Page {{ page() + 1 }} of {{ pages() }}
+    <button mat-button (click)="page.set(page() + 1)" [disabled]="page() + 1 >= pages()">Next</button>
+  </span>
+</div>
+
+@if (view().compact) {
+<table class="grid-table compact">
+  <thead>
+    <tr><th>Date</th><th>Account</th><th>Description</th><th class="num">Amount</th><th>Category</th><th>Note</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    @for (entry of visible(); track entry.id) {
+      <tr [class.opacity-50]="entry.status === 'void'">
+        <td class="whitespace-nowrap">{{ entry.date }}</td>
+        <td>{{ store.accountName(entry.accountId) }}</td>
+        <td>
+          {{ entry.description }}
+          @if (entry.transferGroupId) { <span class="tag">transfer</span> }
+        </td>
+        <td class="num">
+          @if (entry.currency === 'USD') { <span class="mr-2 text-slate-500">{{ entry.amount | money: entry.currency }}</span> }
+          {{ entry.amountPen | money }}
+        </td>
+        <td [class.text-slate-400]="!entry.categoryId">{{ store.categoryLabel(entry.categoryId) }}</td>
+        <td>{{ entry.note }}</td>
+        <td>{{ statusLabels[entry.status] }}</td>
+      </tr>
+    } @empty {
+      <tr><td colspan="7" class="py-8 text-center text-slate-500">No entries.</td></tr>
+    }
+  </tbody>
+</table>
+} @else {
+<table class="grid-table">
+  <thead>
+    <tr><th>Date</th><th>Account</th><th>Description</th><th class="num">Amount</th><th>Category</th><th>Note</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+    @for (entry of visible(); track entry.id) {
+      <tr [class.opacity-50]="entry.status === 'void'">
+        <td class="whitespace-nowrap">{{ entry.date }}</td>
+        <td>{{ store.accountName(entry.accountId) }}</td>
+        <td>
+          {{ entry.description }}
+          @if (entry.transferGroupId) { <span class="tag">transfer</span> }
+        </td>
+        <td class="num">
+          {{ entry.amount | money: entry.currency }}
+          @if (entry.currency === 'USD') { <div class="text-xs text-slate-500">{{ entry.amountPen | money }}</div> }
+        </td>
+        <td class="w-52">
+          <app-category-select [value]="entry.categoryId" (valueChange)="setCategory(entry, $event)" />
+        </td>
+        <td>
+          <input class="field w-36" aria-label="Note" [value]="entry.note" (change)="save(entry, { note: $any($event.target).value })">
+        </td>
+        <td>
+          <select class="field" aria-label="Status" (change)="save(entry, { status: $any($event.target).value })">
+            <option value="posted" [selected]="entry.status === 'posted'">Posted</option>
+            <option value="pending" [selected]="entry.status === 'pending'">Pending</option>
+            <option value="void" [selected]="entry.status === 'void'">Removed</option>
+          </select>
+        </td>
+        <td class="whitespace-nowrap">
+          <button mat-icon-button title="Make a rule from this entry" aria-label="Make a rule" (click)="startRule(entry)">
+            <mat-icon>auto_fix_high</mat-icon>
+          </button>
+          @if (entry.source === 'manual') {
+            <button mat-icon-button title="Delete" aria-label="Delete" (click)="remove(entry)"><mat-icon>delete</mat-icon></button>
+          }
+        </td>
+      </tr>
+      @if (ruling && ruling.entryId === entry.id) {
+        <tr class="bg-blue-50">
+          <td colspan="8">
+            <div class="flex flex-wrap items-center gap-2">
+              When the description
+              <select class="field" aria-label="Match type" [(ngModel)]="ruling.matchType">
+                <option value="contains">contains</option>
+                <option value="startsWith">starts with</option>
+                <option value="endsWith">ends with</option>
+                <option value="equals">equals</option>
+              </select>
+              <input class="field w-64" aria-label="Rule text" [(ngModel)]="ruling.text">
+              use
+              <div class="w-56"><app-category-select [value]="ruling.categoryId" emptyLabel="Choose…" (valueChange)="ruling.categoryId = $event" /></div>
+              <button mat-flat-button (click)="saveRule()">Save rule</button>
+              <button mat-button (click)="ruling = null">Cancel</button>
+            </div>
+          </td>
+        </tr>
+      }
+    } @empty {
+      <tr><td colspan="8" class="py-8 text-center text-slate-500">No entries.</td></tr>
+    }
+  </tbody>
+</table>
+}

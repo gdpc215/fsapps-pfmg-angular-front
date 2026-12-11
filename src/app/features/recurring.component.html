@@ -1,0 +1,87 @@
+<div class="flex items-center justify-between">
+  <h1 class="page-title">Recurring payments</h1>
+  <button mat-flat-button (click)="add()">Add</button>
+</div>
+
+@if (draft) {
+  <div class="panel flex flex-wrap items-end gap-3 text-sm">
+    <label>Name<br><input class="field w-48" [(ngModel)]="draft.name"></label>
+    <label>Account<br>
+      <select class="field" [(ngModel)]="draft.accountId">
+        @for (acc of store.accounts(); track acc.id) { <option [value]="acc.id">{{ acc.name }}</option> }
+      </select>
+    </label>
+    <label>Every<br>
+      <select class="field" [(ngModel)]="draft.frequency"><option value="monthly">month</option><option value="yearly">year</option></select>
+    </label>
+    <label>Matching<br>
+      <select class="field" [(ngModel)]="draft.mode"><option value="auto">automatic</option><option value="manual">manual</option></select>
+    </label>
+    <label>Due day<br><input type="number" min="1" max="31" class="field w-20" [(ngModel)]="draft.day"></label>
+    @if (draft.frequency === 'yearly') {
+      <label>Due month<br><input type="number" min="1" max="12" class="field w-20" [(ngModel)]="draft.month"></label>
+    }
+    @if (draft.mode === 'auto') {
+      <label>± days<br><input type="number" min="0" class="field w-20" [(ngModel)]="draft.dayRange"></label>
+      <label>Description contains<br><input class="field w-48" [(ngModel)]="draft.text"></label>
+      <label>Amount (− is spending)<br><input type="number" step="0.01" class="field w-32" [(ngModel)]="draft.amount"></label>
+      <label>± amount<br><input type="number" step="0.01" class="field w-24" [(ngModel)]="draft.amountRange"></label>
+      <label>Currency<br>
+        <select class="field" [(ngModel)]="draft.currency">
+          <option [ngValue]="undefined">any</option><option value="PEN">PEN</option><option value="USD">USD</option>
+        </select>
+      </label>
+    }
+    <label>Note<br><input class="field w-48" [(ngModel)]="draft.note"></label>
+    <button mat-flat-button (click)="save()">Save</button>
+    <button mat-button (click)="draft = null">Cancel</button>
+  </div>
+}
+
+<table class="grid-table">
+  <thead><tr><th>Payment</th><th>Account</th><th>Due</th><th>This period</th><th>Previous</th><th></th></tr></thead>
+  <tbody>
+    @for (row of rows(); track row.recurring.id) {
+      <tr>
+        <td>
+          {{ row.recurring.name }}
+          @if (row.recurring.note) { <div class="text-xs text-slate-500">{{ row.recurring.note }}</div> }
+        </td>
+        <td>{{ store.accountName(row.recurring.accountId) }}</td>
+        <td>{{ row.due ?? '—' }}</td>
+        <td>
+          <span [class.text-green-700]="row.status === 'done'" [class.text-amber-700]="row.status === 'pending'">
+            {{ labels[row.status] }}
+          </span>
+          @if (row.entry; as entry) {
+            <span class="text-xs text-slate-500">· {{ entry.date }} {{ entry.amount | money: entry.currency }}</span>
+          }
+          @if (row.match) {
+            <button mat-button (click)="unlink(row.match)">Undo</button>
+          } @else if (linking === row.recurring.id) {
+            <select class="field ml-2 max-w-xs" aria-label="Entry"
+                    (change)="markDone(row.recurring, row.period, $any($event.target).value)">
+              <option value="">Choose entry…</option>
+              @for (e of candidates(row.recurring, row.period); track e.id) {
+                <option [value]="e.id">{{ e.date }} · {{ e.description }} · {{ e.amount | money: e.currency }}</option>
+              }
+            </select>
+          } @else {
+            <button mat-button (click)="markDone(row.recurring, row.period)">Mark done</button>
+            <button mat-button (click)="linking = row.recurring.id">Link entry</button>
+          }
+        </td>
+        <td [class.text-red-700]="row.beforeStatus === 'pending'">
+          {{ row.before }}: {{ row.beforeStatus === 'pending' ? 'Missed' : labels[row.beforeStatus] }}
+          @if (row.beforeStatus === 'pending') { <button mat-button (click)="markDone(row.recurring, row.before)">Mark done</button> }
+        </td>
+        <td class="whitespace-nowrap">
+          <button mat-button (click)="edit(row.recurring)">Edit</button>
+          <button mat-button (click)="remove(row.recurring)">Delete</button>
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6" class="py-8 text-center text-slate-500">No recurring payments yet.</td></tr>
+    }
+  </tbody>
+</table>
